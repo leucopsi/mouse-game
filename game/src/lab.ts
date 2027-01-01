@@ -1,0 +1,15 @@
+// Look-development stage: characters on a floor, any pose, any camera. Driven by tools/shot.mjs. Not part of the shipped game.
+import * as THREE from 'three/webgpu'; import * as T from 'three/tsl'; import { G } from './core/ctx'; import { createRenderer, Post, LAYER_FX } from './render/pipeline'; import { Assets, bumps } from './core/assets'; import { Mouse } from './creatures/mouse'; import { V } from './core/math';
+const q = new URLSearchParams(location.search); G.opts = { quality: +(q.get('q') ?? 2), test: true }; const W: any = window; W.G = G; W.THREE = W.__THREE = THREE; W.__game = G;
+(async () => {
+  try {
+    const r = G.renderer = await createRenderer(document.getElementById('c') as HTMLCanvasElement); r.setPixelRatio(1); r.setSize(innerWidth, innerHeight, false); G.scene = new THREE.Scene(); G.scene.background = new THREE.Color('#0b1022'); G.camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, .08, 400); G.camera.layers.enable(LAYER_FX); G.assets = new Assets();
+    const A = G.assets; const fl = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardNodeMaterial({ roughness: .8 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; const fm: any = fl.material; fm.map = await A.tex('wood_floor_worn', 'diff', 5); fm.normalMap = await A.tex('wood_floor_worn', 'nor', 5); bumps(fm); const arm = await A.tex('wood_floor_worn', 'arm', 5); fm.roughnessMap = arm; G.scene.add(fl);
+    const key = new THREE.DirectionalLight('#ffe2bd', 3.2); key.position.set(4, 9, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 }); key.shadow.normalBias = .02; key.shadow.radius = 3; G.scene.add(key); const rim = new THREE.DirectionalLight('#7fa4ff', 2.6); rim.position.set(-5, 5, -7); G.scene.add(rim); G.scene.add(new THREE.HemisphereLight('#6f86c8', '#4a3524', 1.1));
+    const g = await A.glb('chars/mouse'); const nib = W.nib = new Mouse(g, 'nib'); G.scene.add(nib.root); const dot = W.dot = new Mouse(g, 'dot'); G.scene.add(dot.root); for (const m of [nib, dot]) m.ground = () => 0; nib.place(V(0, 0, 0), .5); dot.place(V(1.9, 0, -.2), -.4);
+    G.post = new Post(); G.post.build(key); const u = G.post.u; u.vignette.value = .2;
+    W.step = (n: number, dt = 1 / 60) => { for (let i = 0; i < n; i++) { for (const m of [nib, dot]) { m.root.position.addScaledVector(m.vel, dt * (m.pose.wheel > .5 ? 0 : 1)); m.update(dt); } } };
+    W.cam = (p: number[], t: number[], fov = 38) => { G.camera.position.set(p[0], p[1], p[2]); G.camera.lookAt(t[0], t[1], t[2]); G.camera.fov = fov; G.camera.updateProjectionMatrix(); };
+    W.draw = async (n = 12) => { for (let i = 0; i < n; i++) { G.post.render(); await new Promise(f => requestAnimationFrame(f)); } }; W.step(30); W.cam([2.2, 1.5, 5], [.8, .5, 0]); await W.draw(4); W.ready = true; if (!q.has('hold')) r.setAnimationLoop(() => { W.step(1); G.post.render(); });
+  } catch (e: any) { W.fail = String(e?.stack ?? e); console.error(e); }
+})();

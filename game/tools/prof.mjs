@@ -1,0 +1,6 @@
+// node tools/prof.mjs file.cpuprofile [depth]: self time by function, and inclusive time of the named functions that matter.
+import fs from 'node:fs'; const p = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), N = new Map(p.nodes.map(n => [n.id, n])), up = new Map(); for (const n of p.nodes) for (const c of n.children ?? []) up.set(c, n.id);
+const self = new Map(); for (let i = 0; i < p.samples.length; i++) self.set(p.samples[i], (self.get(p.samples[i]) ?? 0) + p.timeDeltas[i] / 1000);
+const nm = n => `${n.callFrame.functionName || '(anon)'} ${n.callFrame.url.split('/').pop().split('?')[0]}:${n.callFrame.lineNumber + 1}`, S = new Map(), I = new Map(); let all = 0;
+for (const [id, t] of self) { const n = N.get(id); if (/^\((idle|program|root)\)/.test(n.callFrame.functionName)) { S.set(n.callFrame.functionName, t); continue; } all += t; S.set(nm(n), (S.get(nm(n)) ?? 0) + t); const seen = new Set(); for (let j = id; j; j = up.get(j)) { const k = nm(N.get(j)); if (!seen.has(k)) { seen.add(k); I.set(k, (I.get(k) ?? 0) + t); } } }
+const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => v.toFixed(0).padStart(7) + ' ms  ' + k).join('\n'); console.log('busy', all.toFixed(0), 'ms\n-- self\n' + top(S, +(process.argv[3] ?? 30)) + '\n-- with everything below\n' + top(I, +(process.argv[3] ?? 30) * 2));

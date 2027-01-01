@@ -1,0 +1,4 @@
+import { defineConfig } from 'vite'; import { createRequire } from 'node:module'; import path from 'node:path'; import fs from 'node:fs'; import { csp } from './csp.js';
+// Git worktrees share one node_modules further up, so the dev server must be allowed to read it where it really is.
+const mods = path.resolve(fs.realpathSync(createRequire(import.meta.url).resolve('vite/package.json')), '../..');
+export default defineConfig({ base: './', cacheDir: '.vite', plugins: [csp()], build: { target: 'esnext', license: { fileName: 'licences.md' }, chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 }, server: { host: '127.0.0.1', port: +(process.env.PORT ?? 5199), strictPort: true, hmr: false, fs: { allow: ['.', mods] } }, preview: { host: '127.0.0.1', port: 5198, strictPort: true }, optimizeDeps: { include: ['three/webgpu', 'three/tsl', 'three/addons/tsl/display/TAAUNode.js', 'three/addons/tsl/display/TRAANode.js', '@dimforge/rapier3d-compat'] } });

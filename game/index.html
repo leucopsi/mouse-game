@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seven Seeds</title>
+<meta name="description" content="A bedtime adventure about a very small mouse and a very large house.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c7 7 9 13 9 18a9 9 0 0 1-18 0C7 15 9 9 16 2z' fill='%23e9d9b8' stroke='%23382a20' stroke-width='2'/></svg>">
+<!-- the waiting screen stands before any script or style sheet has arrived -->
+<style>
+html,body{background:#05060c}#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:1.5em;text-align:center;color:#f6ead2;font:italic clamp(14px,min(1.35vw,2.4vh),44px)/1.4 Fell,Georgia,serif;opacity:0;transition:opacity .5s;pointer-events:none}#load.on{opacity:1}#load h1{font:400 5em/1 Fell,Georgia,serif;margin:0;display:none}#load.first h1{display:block}
+#load div{display:flex;gap:.55em}#load i{position:relative;width:1.1em;height:1.7em;border-radius:50%/68% 68% 36% 36%;border:.12em solid #f6ead24d;background:#0b0d1855;overflow:hidden}#load u{position:absolute;inset:auto 0 0;height:calc(var(--k,0)*100%);transition:height .5s;background:linear-gradient(90deg,#efe3c4 0 18%,#3b2c22 18% 34%,#efe3c4 34% 50%,#3b2c22 50% 66%,#efe3c4 66% 82%,#3b2c22 82%)}#load i.now{animation:wait 1.4s infinite}#load p{font-size:1.45em;margin:0;width:min(27em,84vw);min-height:2.8em;text-wrap:balance;transition:opacity .4s}#load .slow{display:none}#load.stuck .slow{display:block;font-size:1.15em}#load button{all:unset;display:none;cursor:pointer;pointer-events:auto;font:700 1.1em Mali,sans-serif;padding:.4em 1.2em;border-radius:.5em;background:#f6ead2;color:#2b1c14}#load.stuck button{display:block}#load button:focus-visible{box-shadow:0 0 0 .2em #ffb95e}@keyframes wait{50%{border-color:#ffcf7a}}
+</style>
+<!-- watches over the start: it works even when the game itself never arrives, and speaks up when nothing has moved for twenty seconds -->
+<script>
+(function () {
+  var last = '', since = Date.now(), over = false, el = function () { return document.getElementById('load'); };
+  function say(t) { var L = el(); if (!L) { addEventListener('DOMContentLoaded', function () { say(t); }); return; } L.querySelector('.slow').textContent = t; if (L.classList.contains('stuck')) return; L.classList.add('stuck'); L.querySelector('button').onclick = function () { location.reload(); }; if (document.pointerLockElement) document.exitPointerLock(); }
+  addEventListener('error', function (e) {
+    if (window.__up) return; var t = e.target, file = t && t !== window && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet'); if (!file && (t !== window || (e.filename && e.filename.indexOf(location.origin) !== 0))) return; over = true;
+    say(file ? 'The game did not arrive. Please check the connection.' : 'This browser could not read the game. Please try again, or use a recent Chrome, Edge or Safari.');
+  }, true);
+  setInterval(function () { var L = el(); if (!L || over) return; var now = L.getAttribute('aria-valuenow') + '/' + performance.getEntriesByType('resource').length; if (document.hidden || now !== last || !L.classList.contains('on')) { last = now; since = Date.now(); L.classList.remove('stuck'); } else if (Date.now() - since > 20000) say('Still loading. This takes longer than it should.'); }, 1000);
+})();
+</script>
+<link rel="preload" as="font" type="font/ttf" href="/fonts/IMFellEnglish-Italic.ttf" crossorigin><link rel="preload" as="font" type="font/ttf" href="/fonts/IMFellEnglish-Regular.ttf" crossorigin>
+</head><body><canvas id="c"></canvas><div id="ui"></div><div id="load" class="on first" role="progressbar" aria-label="Loading"><h1>Seven Seeds</h1><div><i class="now"><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i><i><u></u></i></div><p>There was once a mouse who ran five miles every night, and had never gone anywhere.</p><p class="slow" role="alert"></p><button>Try again</button></div><noscript>Seven Seeds needs JavaScript.</noscript><script type="module" src="/src/main.ts"></script></body></html>

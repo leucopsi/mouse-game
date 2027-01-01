@@ -1,0 +1,6 @@
+// The policy the built page carries: everything comes from the page's own folder, no text is ever run as code, nothing can be sent anywhere else.
+import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto';
+/** Hashes of the inline blocks of one kind, as the browser sees them (it reads every line end as \n). */
+const hashes = (html, tag) => [...html.replace(/\r\n?/g, '\n').matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'g'))].map(m => ` 'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join('');
+export const policy = html => `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'${hashes(html, 'script')}; style-src 'self'${hashes(html, 'style')}; img-src data:; font-src 'self'; connect-src 'self' blob:; worker-src blob:; base-uri 'none'; form-action 'none'`;
+export const csp = () => { let file = ''; return { name: 'csp', apply: 'build', configResolved(c) { file = path.resolve(c.root, c.build.outDir, 'index.html'); }, writeBundle() { const h = fs.readFileSync(file, 'utf8'), m = '<meta charset="utf-8">'; if (!h.includes(m)) this.error('no place for the policy in index.html'); fs.writeFileSync(file, h.replace(m, () => `${m}<meta http-equiv="Content-Security-Policy" content="${policy(h)}"><meta name="referrer" content="no-referrer">`)); } }; };

@@ -1,0 +1,9 @@
+node_modules
+dist
+.vite
+.claude/
+__pycache__/
+pipeline/raw/
+pipeline/out/
+docs/*.mp4
+*.log
